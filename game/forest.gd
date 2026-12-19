@@ -15,24 +15,30 @@ var stars: Array[StringName] = []
 var crystals := 0
 var has_key := false
 var complete := false
+var fall_y:=685.0
 var door: StaticBody2D
 var portal: ForestWaypoint
 const CRYSTALS_NEEDED := 3
 
 func _ready() -> void:
 	var is_forest:=map_id==AdventureMaps.FOREST
+	var layout:=AdventureMaps.layout(map_id)
+	fall_y=float(layout.get("fall_y",685.0))
 	if is_forest: terrain=ForestTerrain.new()
 	else:
-		var biome:=AdventureBiome.new(); biome.map_id=map_id; terrain=biome
-		checkpoint=AdventureMaps.GEOMETRY[map_id].spawn
+		if AdventureMaps.GEOMETRY.has(map_id):
+			var biome:=AdventureBiome.new(); biome.map_id=map_id; terrain=biome
+		else:
+			var campaign:=CampaignTerrain.new(); campaign.map_id=map_id; terrain=campaign
+		checkpoint=layout.spawn
 		player.position=checkpoint
 	terrain.name="Terrain"; add_child(terrain); move_child(terrain,0)
 	cam=Camera2D.new(); cam.position_smoothing_enabled=true; cam.position_smoothing_speed=6
-	cam.limit_left=0; cam.limit_right=5240 if is_forest else int(AdventureMaps.GEOMETRY[map_id].bounds); cam.limit_bottom=650; cam.limit_top=-145
+	cam.limit_left=0; cam.limit_right=5240 if is_forest else int(layout.bounds); cam.limit_bottom=650; cam.limit_top=-145
 	cam.position=Vector2(115,-102); player.add_child(cam); cam.make_current(); terrain.camera=cam
 	player.jumped.connect(func(_air: bool): sound.emit(&"jump"))
 	if is_forest: _forest_layout()
-	else: _biome_layout(AdventureMaps.GEOMETRY[map_id])
+	else: _biome_layout(layout)
 
 func _forest_layout() -> void:
 	var idx := 0
@@ -49,14 +55,23 @@ func _forest_layout() -> void:
 	door.draw.connect(_door_draw)
 
 func _biome_layout(layout: Dictionary) -> void:
+	var coin_positions: Array=layout.get("coins",[])
+	if layout.has("coin_pattern"):
+		for i in range(layout.stone.size()):
+			var r: Rect2=layout.stone[i]
+			var count: int=layout.coin_pattern[i]
+			for j in range(count):
+				coin_positions.append(Vector2(r.position.x+lerpf(47.0,r.size.x-47.0,float(j+1)/(count+1)),r.position.y-40))
 	for kind: String in ["coin","star","crystal"]:
 		var index:=0
-		for point: Vector2 in layout[kind+"s"]:
+		for point: Vector2 in (coin_positions if kind=="coin" else layout[kind+"s"]):
 			_add_token(StringName(kind),StringName("%s_%d"%[kind,index+1]),point); index+=1
 	_add_token(&"key",&"gate_key",layout.key)
 	for point: Vector2 in layout.checks: _waypoint(&"checkpoint",point)
 	portal=_waypoint(&"exit",layout.exit)
-	_monster(layout.enemy,&"glow" if map_id==AdventureMaps.CAVE else &"cloud",26.0)
+	if layout.has("monsters"):
+		for enemy: Dictionary in layout.monsters: _monster(enemy.at,enemy.kind,enemy.range)
+	else: _monster(layout.enemy,&"glow" if map_id==AdventureMaps.CAVE else &"cloud",26.0)
 	door=terrain.add_collider(layout.gate,false)
 	door.draw.connect(_door_draw)
 
@@ -108,4 +123,4 @@ func _respawn() -> void:
 	player.call_deferred("return_to",checkpoint); sound.emit(&"hurt"); notice.emit("Back to your lantern. Your treasures are safe!")
 
 func _physics_process(_dt: float) -> void:
-	if player.position.y>685: _respawn()
+	if player.position.y>fall_y: _respawn()

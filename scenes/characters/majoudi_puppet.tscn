@@ -1,0 +1,13 @@
+[gd_scene load_steps=8 format=3]
+[ext_resource type="Script" path="res://game/puppet.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/majoudi_idle.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/majoudi_crawl.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/majoudi_jump.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/majoudi_fall.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/majoudi_celebrate.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/majoudi_gaits.png" id="7"]
+[node name="MajoudiPuppet" type="Node2D"]
+script = ExtResource("1")
+gaits = ExtResource("7")
+crawls = true
+poses = {&"idle": ExtResource("2"), &"walk": ExtResource("3"), &"run": ExtResource("3"), &"jump": ExtResource("4"), &"fall": ExtResource("5"), &"celebrate": ExtResource("6")}

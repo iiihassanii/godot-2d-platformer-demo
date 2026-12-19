@@ -25,6 +25,8 @@ var sfx_on := true
 var storage_ok := true
 const MAX_CARDS_PER_PAGE := 6
 var roster_page := 0
+var world_page := 0
+const WORLDS_PER_PAGE := 3
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -102,16 +104,23 @@ func _book(id: StringName) -> void:
 		row.add_child(_button("Settings",func(): _settings(&"home"),false,Vector2(162,48)))
 		var snd := _button("Music: %s"%("On" if music_on else "Off"), func(): _toggle_music(); show_page(&"home"),false,Vector2(0,44)); body.add_child(snd)
 	elif id==&"world":
-		body.offset_top=-228
+		body.offset_top=-241
 		body.add_child(_label("✦   T H E   A D V E N T U R E   M A P",18,false,GOLD)); body.add_child(_label("Choose a world",55,true))
-		for id_in_list: StringName in AdventureMaps.IDS:
+		var first:=world_page*WORLDS_PER_PAGE
+		for i in range(first,mini(first+WORLDS_PER_PAGE,AdventureMaps.IDS.size())):
+			var id_in_list: StringName=AdventureMaps.IDS[i]
 			var can_play:=Progress.can_play(id_in_list)
 			var title:=String(AdventureMaps.WORLDS[id_in_list])
 			var status: String="  ✓" if Progress.data.completed.get(String(id_in_list),false) else "  ›"
 			var card:=_button("%02d   %s%s"%[AdventureMaps.number(id_in_list),title,status if can_play else "  ·  Locked"],_pick_map.bind(id_in_list),can_play,Vector2(442,58))
 			card.name=AdventureMaps.BUTTONS[id_in_list]; card.disabled=not can_play; body.add_child(card)
 		body.add_child(_label("Restore each world to open the next one.",18,false,LILAC))
-		body.add_child(_button("‹  Main menu",func(): show_page(&"home")))
+		if AdventureMaps.IDS.size()>WORLDS_PER_PAGE:
+			var nav:=HBoxContainer.new(); nav.add_theme_constant_override("separation",8); body.add_child(nav)
+			var prev:=_button("‹  Previous",_world_page.bind(-1),false,Vector2(142,43)); prev.name="PreviousWorlds"; prev.disabled=world_page==0; nav.add_child(prev)
+			nav.add_child(_label("%d / %d" % [world_page+1,ceili(float(AdventureMaps.IDS.size())/WORLDS_PER_PAGE)],18,false,LILAC))
+			var next:=_button("Next  ›",_world_page.bind(1),false,Vector2(142,43)); next.name="NextWorlds"; next.disabled=first+WORLDS_PER_PAGE>=AdventureMaps.IDS.size(); nav.add_child(next)
+		body.add_child(_button("‹  Main menu",func(): show_page(&"home"),false,Vector2(220,44)))
 	elif id==&"level":
 		body.offset_top=-205
 		body.add_child(_label("✦   WORLD %02d   /   %s"%[AdventureMaps.number(map_id),String(AdventureMaps.WORLDS[map_id]).to_upper()],18,false,GOLD))
@@ -119,9 +128,13 @@ func _book(id: StringName) -> void:
 		body.add_child(_label("Playing as %s"%Progress.selected_hero().display_name,18,false,GOLD)); body.add_child(_label(_progress_text(),18,false,LILAC))
 		var start:=_button("Start level   ›",_start_game,true,Vector2(360,60)); start.name="StartLevel"; body.add_child(start); body.add_child(_button("‹  Worlds",func(): show_page(&"world")))
 
+func _world_page(step: int) -> void:
+	world_page=clampi(world_page+step,0,ceili(float(AdventureMaps.IDS.size())/WORLDS_PER_PAGE)-1)
+	show_page(&"world")
+
 func _pick_map(id: StringName) -> void:
 	if Progress.can_play(id):
-		map_id=id; show_page(&"level")
+		map_id=id; world_page=(AdventureMaps.number(id)-1)/WORLDS_PER_PAGE; show_page(&"level")
 
 func _characters(save_failed := false) -> void:
 	_background(true)
@@ -133,7 +146,7 @@ func _characters(save_failed := false) -> void:
 	_center_label(co,"✦   T H E   F A M I L Y",17,false,GOLD)
 	_center_label(co,"Choose your character",45,true,CREAM)
 	var active_hero:=Progress.selected_hero()
-	_center_label(co,"Couldn't save the choice. Try again." if save_failed else "Choose who will explore the three worlds.",21,false,LILAC)
+	_center_label(co,"Couldn't save the choice. Try again." if save_failed else "Choose who will explore the six worlds.",21,false,LILAC)
 	var row:=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation",12); co.add_child(row)
 	var initial_focus: Button
 	var total_pages:=ceili(float(HeroRoster.PROFILES.size())/roster_capacity())
@@ -198,7 +211,11 @@ func _panel(id: StringName) -> void:
 		col.add_child(_label("✦   T A K E   A   B R E A T H",16,false,GOLD)); col.add_child(_label("Paused",54,true))
 		col.add_child(_button("Resume",func(): show_page(&"game"),true)); col.add_child(_button("Settings",func(): _settings(&"pause"))); col.add_child(_button("Restart level",_start_game)); col.add_child(_button("Main menu",_home))
 	elif id==&"complete":
-		col.add_child(_label("✦   T H E   F O R E S T   S H I N E S   A G A I N",15,false,GOLD)); col.add_child(_label("Level complete!",52,true))
+		var finale:=map_id==AdventureMaps.CASTLE
+		col.add_child(_label("✦   T H E   S T A R L I G H T   R E T U R N S   ✦" if finale else "✦   T H E   F O R E S T   S H I N E S   A G A I N",15,false,GOLD))
+		var heading:=_label("Adventure complete!" if finale else "Level complete!",52,true)
+		heading.name="CompletionHeading"; col.add_child(heading)
+		if finale: col.add_child(_label("All six worlds are shining again.",22,false,LILAC))
 		col.add_child(_label("%d coins  ·  %d / 3 stars  ·  %d / 3 crystals"%[result.get("coins",0),result.get("stars",[]).size(),result.get("crystals",0)],21))
 		if not storage_ok: col.add_child(_label("Progress could not be saved on this device.",17,false,GOLD))
 		var next_id:=AdventureMaps.next(map_id)

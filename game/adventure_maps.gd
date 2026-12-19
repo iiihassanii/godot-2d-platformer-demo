@@ -4,13 +4,16 @@ extends RefCounted
 const FOREST := &"lantern_trail"
 const CAVE := &"moonstone_caverns"
 const SKY := &"cloudtop_gardens"
-const IDS: Array[StringName] = [FOREST,CAVE,SKY]
-const TITLES := {FOREST:"The Lantern Trail", CAVE:"The Echoing Steps", SKY:"Islands in the Wind"}
-const WORLDS := {FOREST:"The Enchanted Forest", CAVE:"Moonstone Caverns", SKY:"Cloudtop Gardens"}
-const BUTTONS := {FOREST:"ForestWorld", CAVE:"CaveWorld", SKY:"SkyWorld"}
-const HINTS := {FOREST:"Follow the lanterns. Tap jump again in the air.", CAVE:"Follow the glowing stones. Look up for side paths.", SKY:"Follow the floating islands. Save your second jump for the gaps."}
-const DESCRIPTIONS := {FOREST:"Find three crystals and the key to the old gate.", CAVE:"Climb the glowing cavern steps and restore the moonstones.", SKY:"Cross the floating gardens and relight the sky crystals."}
-const COVERS := {FOREST:preload("res://art/forest_cover.webp"), CAVE:"res://art/moonstone.webp", SKY:"res://art/cloudtop.webp"}
+const CORAL := &"coral_kingdom"
+const CANDY := &"candy_kingdom"
+const CASTLE := &"starlight_castle"
+const IDS: Array[StringName] = [FOREST,CAVE,SKY,CORAL,CANDY,CASTLE]
+const TITLES := {FOREST:"The Lantern Trail", CAVE:"The Echoing Steps", SKY:"Islands in the Wind", CORAL:"The Lost Pearl Kingdom", CANDY:"The Sweetest Adventure", CASTLE:"The Castle Beyond the Stars"}
+const WORLDS := {FOREST:"The Enchanted Forest", CAVE:"Moonstone Caverns", SKY:"Cloudtop Gardens", CORAL:"Coral Kingdom", CANDY:"Candy Kingdom", CASTLE:"Starlight Castle"}
+const BUTTONS := {FOREST:"ForestWorld", CAVE:"CaveWorld", SKY:"SkyWorld", CORAL:"CoralWorld", CANDY:"CandyWorld", CASTLE:"CastleWorld"}
+const HINTS := {FOREST:"Follow the lanterns. Tap jump again in the air.", CAVE:"Follow the glowing stones. Look up for side paths.", SKY:"Follow the floating islands. Save your second jump for the gaps.", CORAL:"Follow the pearls. The shell lifts always come back.", CANDY:"Follow the sweets. Wait for a jelly lift when you need a breather.", CASTLE:"Golden lifts return. Keep your second jump for the final bridges."}
+const DESCRIPTIONS := {FOREST:"Find three crystals and the key to the old gate.", CAVE:"Climb the glowing cavern steps and restore the moonstones.", SKY:"Cross the floating gardens and relight the sky crystals.", CORAL:"Explore the coral ruins on foot and ride the shell lifts.", CANDY:"Cross jelly lifts and explore the hidden candy tunnel.", CASTLE:"Cross the golden bridges and light the last three crystals."}
+const COVERS := {FOREST:preload("res://art/forest_cover.webp"), CAVE:"res://art/moonstone.webp", SKY:"res://art/cloudtop.webp", CORAL:"res://art/campaign/coral_back.svg", CANDY:"res://art/campaign/candy_back.svg", CASTLE:"res://art/campaign/starlight_back.svg"}
 const GEOMETRY := {
 	CAVE: {
 		"spawn":Vector2(153,472), "exit":Vector2(3000,432), "gate":Rect2(2840,242,24,190), "bounds":3180,
@@ -33,6 +36,9 @@ const GEOMETRY := {
 		"coins":[Vector2(225,418),Vector2(279,420),Vector2(425,419),Vector2(659,367),Vector2(741,370),Vector2(920,303),Vector2(1029,297),Vector2(1230,370),Vector2(1390,370),Vector2(1654,310),Vector2(1720,311),Vector2(1920,242),Vector2(2026,242),Vector2(2214,340),Vector2(2320,338),Vector2(2520,277),Vector2(2788,365),Vector2(2877,365),Vector2(2960,366)]
 	}
 }
+
+static func layout(id: StringName) -> Dictionary:
+	return GEOMETRY[id] if GEOMETRY.has(id) else CampaignMaps.layout(id)
 
 static func cover(id: StringName) -> Texture2D:
 	var entry: Variant=COVERS.get(id,COVERS[FOREST])

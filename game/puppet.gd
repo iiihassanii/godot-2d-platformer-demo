@@ -7,6 +7,7 @@ var t := 0.0
 var base_scale := 1.0
 var sprite: Sprite2D
 @export var gaits: Texture2D
+@export var crawls := false
 @export var poses: Dictionary = {}
 
 func _ready() -> void:
@@ -40,6 +41,10 @@ func _process(dt: float) -> void:
 		sprite.region_rect=Rect2(float(int(t*(18 if source==&"run" else 12))%8)*160,210 if source==&"run" else 0,160,210)
 	sprite.region_enabled=using_gait
 	var goal_height := (77.0 if source == &"fall" else 95.0) * base_scale
+	if crawls and using_gait:
+		# The image occupies the lower 130 pixels of the shared 210 px gait cell.
+		# Keep movement physics and foot anchoring identical to the other heroes.
+		goal_height=86.0*base_scale; tilt*=0.42; bob*=0.48
 	sprite.texture = tex
 	sprite.offset = Vector2(-dimensions.x*0.5,-dimensions.y)
 	sprite.position.y = bob * base_scale
